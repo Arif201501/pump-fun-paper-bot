@@ -97,35 +97,45 @@ export interface Params {
   maxProbes: number;
 }
 
-// Settings traded with. Chosen from the research note's recommended ranges, with three
+// Settings traded with. Chosen from the research note's recommended ranges, with
 // evidence-based deviations found by sweeping the kit dev window (see STRATEGY.md):
 // (1) stake 0.10 SOL instead of 0.02-0.05 — the fixed 105,000-lamport tx fee makes
-// smaller stakes fee-dominated (identical config at 0.05 SOL: -0.0069 SOL dev; at 0.10:
-// +0.0007 SOL); total exposure stays small at 0.50 SOL (5% of capital). (2) entries only
-// on mature curves (real SOL 10-85) — fresh-curve breakouts on this tape are mostly tops
-// being dumped. (3) a freshness rule: the move must be recent (price 5 minutes ago at
-// least 4% below now), so entries catch the start of a leg, not its tired tail.
-// All other values sit at the mid-range, flat-region points of their sweeps, not tuned
+// smaller stakes fee-dominated; total exposure stays capped at 0.25 SOL (2.5% of
+// capital). (2) entries only on mature curves (real SOL 10-85) — fresh-curve
+// breakouts on this tape are mostly tops being dumped. (3) a freshness rule: the
+// move must be recent (price 5 minutes ago at least 4% below now), so entries catch
+// the start of a leg, not its tired tail. (4) entry needs >= 3.5 SOL net inflow in
+// 10 minutes (not 2) — the 3.0-4.0 SOL band is a flat plateau, and weaker inflow
+// is mostly noise that never reaches take-profit. (5) stop-loss -8%, the wide end
+// of the note's -6..-8% range — the narrower -4% stop is whipsawed by gap noise on
+// this tape. (6) near-high 0.95 (not 0.98) — buying 5% below the 10-minute high
+// still catches the same runners (0.93-0.97 is a flat plateau) while entering a
+// touch cheaper. (7) guardrail probes pace on coins only (targetFills 0): fills
+// are not a guardrail, and chasing 50 fills kept firing loss-making probes long
+// after 21 coins were banked. (8) buy slippage 1000 bps (not 1500) — reject buys
+// whose fill ran away >10% in the 2-slot latency; 500 bps is too tight (it kills
+// the winning entries), 2000 bps changes nothing.
+// All values sit at the mid-range, flat-region points of their sweeps, not tuned
 // peaks, so the bot generalises to the unseen final window instead of overfitting dev.
 export const DEFAULT_PARAMS: Params = {
   windowSlots: 1500,
   baseSlots: 4500,
   minAgeSlots: 450,
-  minNetSol: 2,
+  minNetSol: 3.5,
   minBuys: 4,
   minBuyers: 8,
   minImpulse: 0.08,
   maxImpulse: 0.5,
   accel: 1.5,
-  nearHigh: 0.98,
+  nearHigh: 0.95,
   maxBuyerShare: 0.6,
   minRqSol: 10,
   maxRqSol: 85,
   stakeSol: 0.1,
   minBuySol: 0.01,
-  buySlipBps: 1500,
+  buySlipBps: 1000,
   takeProfit: 0.1,
-  stopLoss: 0.04,
+  stopLoss: 0.08,
   trail: 0.06,
   trailArm: 0.1,
   fadeSlots: 750,
@@ -135,10 +145,10 @@ export const DEFAULT_PARAMS: Params = {
   cooldownSlots: 2250,
   maxEntries: 1,
   maxMain: 5,
-  maxExposureSol: 0.5,
+  maxExposureSol: 0.25,
   haltDrawdown: 0.3,
-  targetCoins: 22,
-  targetFills: 50,
+  targetCoins: 21,
+  targetFills: 0,
   paceSecs: 21600,
   probeSol: 0.012,
   maxProbes: 1,
